@@ -15,6 +15,24 @@ export function overlapsExisting(start: number, end: number, bookings: Booking[]
 }
 
 /**
+ * AC2 feedback: say how long the request is, by how much it exceeds the
+ * limit and which end time would fit. Pure string formatting — no decision logic.
+ * The sentence must keep starting with "Bookings cannot exceed" because
+ * explain/contract.ts maps that prefix to the TOO_LONG reason code.
+ */
+export function tooLongReason(start: number, end: number): string {
+  const requested = end - start;
+  const over = requested - MAX_BOOKING_MINUTES;
+  const latestEnd = minutesToTimeString(start + MAX_BOOKING_MINUTES);
+  return (
+    `Bookings cannot exceed ${MAX_BOOKING_MINUTES} minutes. ` +
+    `Your request ${minutesToTimeString(start)}–${minutesToTimeString(end)} is ${requested} minutes, ` +
+    `${over} ${over === 1 ? 'minute' : 'minutes'} over the limit. ` +
+    `Shorten it, for example end at ${latestEnd}.`
+  );
+}
+
+/**
  * Core availability check implementing AC1–AC4.
  * AC5: This function is pure — it never mutates room or booking data.
  */
@@ -48,7 +66,7 @@ export function checkAvailability(
   if (end - start > MAX_BOOKING_MINUTES) {
     return {
       status: 'unavailable',
-      reason: `Bookings cannot exceed ${MAX_BOOKING_MINUTES} minutes. Your request is ${end - start} minutes.`,
+      reason: tooLongReason(start, end),
     };
   }
 
